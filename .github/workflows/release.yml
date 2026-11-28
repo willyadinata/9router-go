@@ -4,7 +4,10 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
+  # Manual run, so a fork can exercise the docker job on `develop` before its
+  # first tag. `version` is read from the VERSION file when the ref is not a
+  # tag, which the channel job already handles.
+  workflow_dispatch: {}
 
 permissions:
   contents: write

@@ -2,9 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+  # A fresh fork's workflows are not registered until a run exists, and the
+  # first run has to be requested by hand: `gh workflow run` returns 404 while
+  # the workflow has never run. Kept on CI so a fork can verify itself before
+  # its first tag.
+  workflow_dispatch: {}
 
 permissions:
   contents: read
