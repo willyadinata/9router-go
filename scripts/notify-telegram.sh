@@ -94,8 +94,12 @@ if [ -z "$entries" ]; then
   entries="$(grep -E '^[-*] ' "$NOTES_FILE" | head -"$ENTRIES" || true)"
 fi
 
-release_url="https://github.com/luqman-v1/9router-go/releases/tag/${TAG}"
-docker_image="${DOCKER_IMAGE:-luqmenul/9router-go}"
+release_url="https://github.com/${GITHUB_REPOSITORY:-willyadinata/9router-go}/releases/tag/${TAG}"
+# GHCR, and derived from the repository so a fork advertises its own image. The
+# release workflow pushes to `ghcr.io/${{ github.repository }}`; a message that
+# named the upstream Docker Hub path would send readers to an image this
+# workflow never publishes.
+docker_image="${DOCKER_IMAGE:-ghcr.io/${GITHUB_REPOSITORY:-willyadinata/9router-go}}"
 
 # A prerelease must not read like a stable install: it is absent from `latest`,
 # so anyone pulling `latest` still gets the previous version.
