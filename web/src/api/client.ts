@@ -374,6 +374,7 @@ export interface Settings {
   ssoType?: string
   oidcIssuerUrl?: string
   oidcClientId?: string
+  oidcClientSecret?: string
   oidcScopes?: string
   oidcLoginLabel?: string
   samlEntryPoint?: string

@@ -83,6 +83,62 @@ func TestHandleUpdateSettings_ProviderThinkingMode(t *testing.T) {
 	}
 }
 
+func TestHandleUpdateSettings_OIDCClientSecret(t *testing.T) {
+	repo, cleanup := setupSettingsTestDB(t)
+	defer cleanup()
+	router := setupTestRouter(repo)
+	const secret = "oidc-client-secret-value"
+	if err := repo.UpdateSettingsRaw(map[string]any{"oidcClientSecret": secret}); err != nil {
+		t.Fatalf("seed secret: %v", err)
+	}
+
+	put := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPut, "/api/settings", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+	rec := put(`{"authMode":"oidc","oidcIssuerUrl":"https://idp.example.com"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update without secret: status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	settings, err := repo.GetSettingsRaw()
+	if err != nil {
+		t.Fatalf("read settings: %v", err)
+	}
+	if settings["oidcClientSecret"] != secret {
+		t.Fatalf("secret after unrelated update = %#v, want unchanged", settings["oidcClientSecret"])
+	}
+	if strings.Contains(rec.Body.String(), secret) {
+		t.Fatal("OIDC secret leaked in settings response")
+	}
+	if body := getSettingsBody(t, router); strings.Contains(body, secret) {
+		t.Fatal("OIDC secret leaked in settings GET response")
+	}
+	if rec := put(`{"oidcClientSecret":"replacement-secret"}`); rec.Code != http.StatusOK {
+		t.Fatalf("replace secret: status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	settings, err = repo.GetSettingsRaw()
+	if err != nil {
+		t.Fatalf("read replaced settings: %v", err)
+	}
+	if settings["oidcClientSecret"] != "replacement-secret" {
+		t.Fatalf("saved secret = %#v, want replacement", settings["oidcClientSecret"])
+	}
+}
+
+func getSettingsBody(t *testing.T, router http.Handler) string {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, "/api/settings", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get settings: status = %d", rec.Code)
+	}
+	return rec.Body.String()
+}
+
 // TestHandleUpdateSettings_RejectsANonNumericQuota pins the boundary: a
 // quota written as a string reads back as zero, and zero is "no limit" on the
 // rate limiter. The dashboard has to refuse the value instead of storing a

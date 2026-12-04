@@ -295,6 +295,7 @@
   let authMode = $state<'password' | 'oidc' | 'saml'>('password')
   let oidcIssuerUrl = $state('')
   let oidcClientId = $state('')
+  let oidcClientSecret = $state('')
   let oidcScopes = $state('openid profile email')
   let oidcLoginLabel = $state('Sign in with OIDC')
 
@@ -553,6 +554,7 @@
   async function handleSaveAll() {
     isSavingSettings = true
     saveSuccess = false
+    const submittedOidcClientSecret = oidcClientSecret
     try {
       await api.updateSettings({
         requireLogin,
@@ -585,6 +587,7 @@
         oidcClientId,
         oidcScopes,
         oidcLoginLabel,
+        ...(oidcClientSecret.trim() ? { oidcClientSecret } : {}),
         navVisibility: { hidden: hiddenNav, order: navOrder },
         samlEntryPoint,
         samlIssuer,
@@ -592,6 +595,7 @@
         samlLoginLabel,
         displayCurrency: currencySetting(),
       })
+      if (oidcClientSecret === submittedOidcClientSecret) oidcClientSecret = ''
       // The arrangement is a localStorage preference, so it is written only once
       // the settings it was edited alongside have been kept.
       if (usagePanelsDirty()) saveUsagePanels()
@@ -1148,6 +1152,17 @@
                 type="text"
                 bind:value={oidcClientId}
                 placeholder="client-id"
+                class="w-full px-3 py-1.5 rounded-lg bg-bg border border-border text-xs font-mono text-text-main"
+              />
+            </div>
+            <div class="space-y-1">
+              <label for="oidc-client-secret" class="block font-semibold text-text-muted">Client Secret</label>
+              <input
+                id="oidc-client-secret"
+                type="password"
+                bind:value={oidcClientSecret}
+                autocomplete="new-password"
+                placeholder="Leave blank to keep the saved secret"
                 class="w-full px-3 py-1.5 rounded-lg bg-bg border border-border text-xs font-mono text-text-main"
               />
             </div>
