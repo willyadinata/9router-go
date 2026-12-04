@@ -41,7 +41,7 @@ describe('OIDC client secret', () => {
     await secretInput.fill(expectedSecret)
     await page.getByRole('button', { name: /Save/ }).first().click()
     await firstSave
-    await expect.poll(() => submittedSecret).toBe(expectedSecret)
+    expect(submittedSecret).toBe(expectedSecret)
 
     let settings = await readSettings()
     expect(settings.oidcClientSecret).toBeUndefined()
